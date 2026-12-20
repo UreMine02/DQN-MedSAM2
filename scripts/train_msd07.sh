@@ -36,6 +36,7 @@ do
         -fold $FOLD -n_folds 5 \
         -seed 0 \
         -wandb_enabled \
-        -distributed
+        -distributed \
+        -no_agent
     done
 done
