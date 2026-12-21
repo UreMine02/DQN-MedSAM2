@@ -25,7 +25,8 @@ mkdir -p ./output/nccl_trace
 export TORCH_NCCL_TRACE_BUFFER_SIZE=2000
 export TORCH_NCCL_DUMP_ON_TIMEOUT=1
 export TORCH_NCCL_DEBUG_INFO_TEMP_FILE=./output/nccl_trace/${SLURM_JOB_ID:-local}_rank_
-export NCCL_DEBUG=WARN
+export NCCL_DEBUG=INFO
+export NCCL_P2P_DISABLE=1
 echo "node $(hostname), job ${SLURM_JOB_ID:-local}, port $MASTER_PORT"
 
 for SEED in 0;

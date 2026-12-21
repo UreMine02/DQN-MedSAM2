@@ -29,8 +29,6 @@ export NCCL_DEBUG=INFO
 export NCCL_P2P_DISABLE=1
 echo "node $(hostname), job ${SLURM_JOB_ID:-local}, port $MASTER_PORT"
 
-
-
 for SEED in 0;
 do
     for FOLD in 1 2 3 4;
