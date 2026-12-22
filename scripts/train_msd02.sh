@@ -36,6 +36,7 @@ do
         -rl_reward_threshold 0.001 \
         -fold $FOLD -n_folds 5 \
         -seed 0 \
-        -wandb_enabled
+        -wandb_enabled \
+        -no_agent
     done
 done
