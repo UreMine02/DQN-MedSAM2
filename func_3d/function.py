@@ -231,7 +231,6 @@ def train_sam(args, net: nn.Module, optimizer, train_loader, epoch, rank=None, t
                 # the agent's trajectory and its credit assignment run the whole volume.
                 train_state = None
 
-                processed_frame = 0
                 for slide_idx, slide in enumerate(sliding_window):
                     slide_imgs_tensor = imgs_tensor[slide].to(dtype=torch.float32, device=GPUdevice, non_blocking=True)
                     slide_masks_tensor = masks_tensor[slide].to(dtype=torch.float32, device=GPUdevice, non_blocking=True)
@@ -302,7 +301,9 @@ def train_sam(args, net: nn.Module, optimizer, train_loader, epoch, rank=None, t
                         
                         # print(rank, type(focal_loss), type(dice_loss), type(mae_loss), type(bce_loss))
                         # Update the loss of the class
-                        valid = 1 if processed_frame < local_length else 0
+                        # frame_idx is the frame's index in the volume; at or past
+                        # local_length it is padding added to match the longest rank.
+                        valid = 1 if frame_idx < local_length else 0
                         valid = torch.tensor(valid, device=GPUdevice)
                         focal_loss = focal_loss * valid
                         dice_loss = dice_loss * valid
@@ -312,8 +313,6 @@ def train_sam(args, net: nn.Module, optimizer, train_loader, epoch, rank=None, t
                         update_loss(class_loss, focal_loss, dice_loss, mae_loss, bce_loss)
                         dice_loss_per_class[obj_id]["dice_loss"] += dice_loss.item()
                         dice_loss_per_class[obj_id]["num_step"] += valid
-                        
-                        processed_frame += 1
 
                     accum_step = 1
                     # Average loss of this class
