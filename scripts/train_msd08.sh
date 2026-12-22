@@ -32,10 +32,11 @@ echo "node $(hostname), job ${SLURM_JOB_ID:-local}, port $MASTER_PORT"
 
 for SEED in 0;
 do
-    for FOLD in 1 2 3 4;
+    for FOLD in 0;
     do
     nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv
     
+    # EXP=msd_task08+icl+no_agent/seed${SEED}/fold${FOLD}
     EXP=msd_task08+icl+global_pool8_diverse+group_size12_group_std+rw_thr1e-3/seed${SEED}/fold${FOLD}
     python train_3d.py \
         -exp_name $EXP \
