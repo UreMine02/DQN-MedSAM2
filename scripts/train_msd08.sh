@@ -32,7 +32,7 @@ echo "node $(hostname), job ${SLURM_JOB_ID:-local}, port $MASTER_PORT"
 
 for SEED in 0;
 do
-    for FOLD in 0;
+    for FOLD in 0 2 3 4;
     do
     nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv
     
