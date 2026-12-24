@@ -26,8 +26,8 @@ export TORCH_NCCL_TRACE_BUFFER_SIZE=2000
 export TORCH_NCCL_DUMP_ON_TIMEOUT=1
 export TORCH_NCCL_DEBUG_INFO_TEMP_FILE=./output/nccl_trace/${SLURM_JOB_ID:-local}_rank_
 export NCCL_DEBUG=INFO
-# Safe default; the probe before each fold turns P2P back on if it works on this node.
 export NCCL_P2P_DISABLE=1
+export OMP_NUM_THREADS=8
 
 # Set to "-bucket_by_length" to cut padding (about 1.7x fewer frames per epoch on 4 GPUs).
 # It changes which volumes are trained together, so use it for every fold of a sweep or none.
