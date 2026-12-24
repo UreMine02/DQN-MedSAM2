@@ -1,0 +1,59 @@
+# Training config for MSD Task02, mirroring scripts/train_msd02.sh.
+#
+# Keys are the argparse dest names from cfg.py (the flag without its leading
+# '-'), so the file can be loaded with parser.set_defaults(**yaml) and any
+# flag given on the command line still overrides it.
+#
+# exp_name, checkpoint_path, fold and seed are the values for seed 0 / fold 0;
+# the sweep in train_msd02.sh overrides them per run from the CLI.
+
+# experiment
+exp_name: msd_task02+box_offline_N4-16_val8_cond4+global_pool8_diverse+group_size12_group_std+rw_thr1e-3/seed0/fold0
+checkpoint_path: ./output/msd_task02+box_offline_N4-16_val8_cond4+global_pool8_diverse+group_size12_group_std+rw_thr1e-3/seed0/fold0
+seed: 0
+wandb_enabled: true
+
+# model
+sam_config: sam2_hiera_t
+sam_ckpt: ./checkpoints/sam2_hiera_tiny.pt
+rl_config: rl_modules/config/grpo_po_agent.yaml
+
+# data
+dataset: msd
+task: Task02
+data_path: /data/datasets/nii/
+fold: 0
+n_folds: 5
+
+# optimisation / schedule
+lr: 2.0e-4
+ep: 50
+val_freq: 50
+warmup_ep: 0
+stop_sam2_ep: -1
+
+# box prompts (offline): GT box every N-th slice; N drawn per volume in training
+prompt_freq: 8
+prompt_freq_min: 4
+prompt_freq_max: 16
+max_cond_frames: 4
+
+# memory
+# num_support is still read by the dataset, which loads support volumes the box
+# pipeline no longer uses.
+num_support: 5
+memory_bank_size: 6
+
+# global memory pool
+pool_size: 8
+pool_stride: 1
+pool_policy: diverse
+pool_novelty_iou: 0.05
+recall_every: 1
+
+# RL agent
+agent_act_every: 1
+rl_group_size: 12
+agent_lr_T_max: 100
+q_updates_per_step: 4
+rl_reward_threshold: 0.001

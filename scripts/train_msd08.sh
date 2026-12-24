@@ -52,7 +52,7 @@ do
         -dataset msd \
         -task Task08 \
         -data_path /data/rlsam2/datasets/nii/ \
-        -lr 2e-4 -val_freq 50 -ep 50 -warmup_ep 0 -stop_sam2_ep -1 \
+        -lr 2e-4 -val_freq 30 -ep 30 -warmup_ep 0 -stop_sam2_ep -1 \
         -num_support 5 -memory_bank_size 6 \
         -pool_size 8 -pool_stride 1 -pool_policy diverse -pool_novelty_iou 0.05 -recall_every 1 \
         -agent_act_every 1 -rl_group_size 12 -agent_lr_T_max 100 -q_updates_per_step 4 \
