@@ -18,6 +18,7 @@ def parse_args():
     parser.add_argument('-distributed', action="store_true", help='train with DistributedDataParallel over every visible GPU (set CUDA_VISIBLE_DEVICES to choose them); evaluation still runs on one GPU')
     parser.add_argument('-master_port', type=int, default=12348, help='rendezvous port for -distributed; give concurrent runs on one node different ports')
     parser.add_argument('-master_addr', type=str, default='localhost', help='rendezvous address for -distributed')
+    parser.add_argument('-bucket_by_length', action="store_true", help='-distributed only: give the ranks volumes of similar length at each step, so less of the step is padding. Changes which volumes are trained together, so do not mix it with runs made without it')
     parser.add_argument('-dataset', default='btcv' ,type=str,help='dataset name')
     parser.add_argument('-sam_ckpt', type=str, default=None, help='sam checkpoint address')
     parser.add_argument('-sam_config', type=str, default="sam2_hiera_t" , help='sam checkpoint address')

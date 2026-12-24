@@ -3,14 +3,21 @@ from .amos import AMOS
 from .combined import Combined
 from .sarcoma import Sarcoma
 from .msd import MSD
+from .splits import LengthBucketedDistributedSampler
 import torchvision.transforms as transforms
 from torch.utils.data import DataLoader, DistributedSampler
 from torch.utils.data import Subset
 
 
-def _build_loader(dataset, shuffle, num_workers, rank=None, world_size=None, distributed=False):
+def _build_loader(dataset, shuffle, num_workers, rank=None, world_size=None, distributed=False,
+                  bucket_by_length=False):
     if distributed:
-        sampler = DistributedSampler(dataset, num_replicas=world_size, rank=rank, shuffle=shuffle)
+        if bucket_by_length:
+            # n_pos is the number of slices the dataset returns for a row.
+            sampler = LengthBucketedDistributedSampler(
+                dataset, dataset.n_pos, num_replicas=world_size, rank=rank, shuffle=shuffle)
+        else:
+            sampler = DistributedSampler(dataset, num_replicas=world_size, rank=rank, shuffle=shuffle)
         return DataLoader(dataset, batch_size=1, shuffle=False, num_workers=num_workers,
                           pin_memory=True, sampler=sampler)
 
@@ -63,6 +70,7 @@ def get_dataloader(args, rank=None, world_size=None, splits=("train", "val", "te
         _build_loader(
             build("train"), shuffle=True, num_workers=train_workers,
             rank=rank, world_size=world_size, distributed=args.distributed,
+            bucket_by_length=args.bucket_by_length,
         )
         if want_train else None
     )

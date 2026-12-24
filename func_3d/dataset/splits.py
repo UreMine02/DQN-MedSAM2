@@ -25,6 +25,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from torch.utils.data import DistributedSampler
 
 # Sarcoma stores one file per structure, so the patient id is the group, not the
 # file. Every other dataset is one file per volume and the path is already unique.
@@ -203,3 +204,32 @@ def read_manifest(csv_root, subset, task_prefix=None, recursive=False):
         )
 
     return pd.concat([pd.read_csv(p, index_col=0) for p in paths], ignore_index=True)
+
+
+class LengthBucketedDistributedSampler(DistributedSampler):
+    """DistributedSampler that hands the ranks volumes of similar length at each step.
+
+    train_sam pads every rank's volume to the longest one in the step, so with random
+    assignment much of a step can be zero frames (about 40% of all frames for Task08 on
+    4 GPUs). Volumes are shuffled, sorted by coarse length so that near-equal lengths stay
+    in random order, cut into groups of one per rank, and the groups are then shuffled.
+    Every rank derives the same groups from (seed, epoch), as in the parent class.
+    """
+
+    def __init__(self, dataset, lengths, bucket_width=8, **kwargs):
+        super().__init__(dataset, **kwargs)
+        self.lengths = np.asarray(lengths)
+        if len(self.lengths) != len(dataset):
+            raise ValueError(f"{len(self.lengths)} lengths for {len(dataset)} samples")
+        self.bucket_width = bucket_width
+
+    def __iter__(self):
+        rng = np.random.default_rng([self.seed, self.epoch])
+        order = rng.permutation(len(self.dataset))
+        # Same tail handling as the parent: repeat samples until every rank has as many.
+        order = np.resize(order, self.total_size)
+        order = order[np.argsort(self.lengths[order] // self.bucket_width, kind="stable")]
+        groups = rng.permutation(order.reshape(self.num_samples, self.num_replicas))
+        # Within a group the longest volume should not always land on the same rank.
+        groups = rng.permuted(groups, axis=1)
+        return iter(groups[:, self.rank].tolist())
