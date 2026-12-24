@@ -248,6 +248,8 @@ def train_sam(args, net: nn.Module, optimizer, train_loader, epoch, rank=None, t
                             # volume-global, the image/label tensors do not.
                             chunk_start=slide.start,
                             total_num_frames=imgs_tensor.shape[0],
+                            # Frames past this are padding; the agent must skip them.
+                            num_real_frames=local_length,
                         )
                     else:
                         # Same state, next window: the memory bank and the agent's pending

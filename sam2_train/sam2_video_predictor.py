@@ -272,6 +272,7 @@ class SAM2VideoPredictor(SAM2Base):
         global_pool=None,
         chunk_start=0,
         total_num_frames=None,
+        num_real_frames=None,
     ):
         """Initialize a tracking state for one (volume, obj_id).
 
@@ -388,6 +389,10 @@ class SAM2VideoPredictor(SAM2Base):
         inference_state["total_num_frames"] = (
             len(images) if total_num_frames is None else int(total_num_frames)
         )
+        # Volume-global index at which rank padding starts: a -distributed run zero-pads
+        # every rank's volume to the longest in the step. `agent_act` ignores the frames
+        # from here on. None means the volume is not padded.
+        inference_state["num_real_frames"] = num_real_frames
         # Only recall can produce obj_ptr distances far outside SAM2's trained range, so
         # the saturation in _prepare_memory_conditioned_features is tied to the pool being
         # on -- a pool-free run stays bit-identical to before this feature existed.
@@ -1724,6 +1729,15 @@ class SAM2VideoPredictor(SAM2Base):
         log_reward=False,
         **track_step_kwargs
     ):
+        # Padding frames are blank with an empty GT, so a reward measured on one says
+        # nothing about segmentation and must not reach the replay buffer. SAM2 still
+        # tracks them (that is what keeps the ranks' DDP calls matched); only the agent
+        # stops. Padding is always the volume's tail, so the last real transition simply
+        # stays pending until set_await_done closes it as the terminal one.
+        num_real_frames = inference_state.get("num_real_frames")
+        if num_real_frames is not None and frame_idx >= num_real_frames:
+            return
+
         if generate_rl_samples or train_agent or agent_act:
             if isinstance(self.agent, GRPOAgent):
                 self.generate_rl_steps(
